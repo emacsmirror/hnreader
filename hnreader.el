@@ -4,8 +4,8 @@
 
 ;; Author: Thanh Vuong <thanhvg@gmail.com>
 ;; URL: https://github.com/thanhvg/emacs-hnreader/
-;; Package-Requires: ((emacs "25.1") (promise "1.1") (request "0.3.0") (org "9.2"))
-;; Version: 0.2.9
+;; Package-Requires: ((emacs "28.1") (promise "1.1") (request "0.3.0") (org "9.2"))
+;; Version: 0.3.0
 
 ;; This program is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -46,6 +46,7 @@
 ;; when viewing comments
 
 ;;; Changelog
+;; 0.3.0 2026-12-07 support toptext fix owner and hn-comment as a browser-url-handler
 ;; 0.2.9 2026-08-24 add user agent
 ;; 0.2.8 2025-07-02 Show title in all pages
 ;; 0.2.7 2025-07-01 update title capture for page and item
@@ -187,9 +188,7 @@ third one is 80.")
     ;; link
     (insert (format "%s\n[[eww:%s][view story in eww]]\n" title-link title-link))
     ;; comment link
-    (insert (format "[[elisp:(hnreader-comment \"%s\")][%s]]"
-                    url
-                    url))))
+    (insert url)))
 
 (defun hnreader--get-morelink (dom)
   "Get more link from DOM."
@@ -294,7 +293,7 @@ third one is 80.")
                (context-id (dom-attr (nth 1 a-links) 'href)))
           (and parent-id
                (cons
-                (format "by %s | [[elisp:(hnreader-comment \"https://news.ycombinator.com/%s\")][parent]] | [[elisp:(hnreader-comment \"https://news.ycombinator.com/%s\")][context]]\n"
+                (format "by %s | [[https://news.ycombinator.com/%s)][parent]] | [[https://news.ycombinator.com/%s)][context]]\n"
                         (dom-text user)
                         parent-id
                         context-id)
@@ -336,9 +335,9 @@ third one is 80.")
           (insert (format "[[https://news.ycombinator.com/%s][reply]]\n"
                           reply))))
       (when more-link
-        (insert "\n* " (format "[[elisp:(hnreader-comment \"%s\")][More]]" (concat "https://news.ycombinator.com/"
+        (insert "\n* " (format "[[%s][More]]" (concat "https://news.ycombinator.com/"
                                                                                    (dom-attr more-link 'href)))))
-      (insert "\n* " (format  "[[elisp:(hnreader-comment \"%s\")][Reload]]" url))
+      (insert "\n* " (format  "[[%s][Reload]]" url))
       (org-mode)
       ;; (org-shifttab 3)
       (goto-char (point-min))
@@ -462,7 +461,7 @@ Also upate `hnreader--history'."
                      (message "catch error in promise comments: %s" reason)))))
 
 ;;;###autoload
-(defun hnreader-comment (url)
+(defun hnreader-comment (url &rest args)
   "Print hn URL page to buffer."
   (interactive "sLink: ")
   (hnreader-promise-comment url)
@@ -476,6 +475,9 @@ Also upate `hnreader--history'."
     (insert (format "[[elisp:(hnreader-comment \"%s\")][%s]]"
                     url
                     url))))
+
+(add-to-list 'browse-url-handlers
+             '("\\`https?://news\\.ycombinator\\.com/item\\?id=[0-9]+" . hnreader-comment))
 
 (provide 'hnreader)
 ;;; hnreader.el ends here
